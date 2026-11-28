@@ -15,7 +15,8 @@
  *   too small (without it, as many as fit)
  * - `onOpen`: gets the item when it's clicked; return true to say you've shown
  *   it yourself (a PDF in your own viewer), or nothing to leave it to the default
- * - `removable`: a remove button on each; `onRemove` gets the item
+ * - `removable`: a remove button on each; `onRemove` gets the item. A function
+ *   picks which ones: `removable={(item) => item.mine}`
  * - `addable`: an "Add files" tile that opens the file picker, and files can
  *   be dropped onto the attachments; `onAdd` gets the Files
  * - `accept` (MIME types or extensions, e.g. 'image/*,.pdf'), `maxFiles` and
@@ -65,7 +66,8 @@ export type AttachmentsProps = Omit<HTMLAttributes<HTMLDivElement>, 'onDrop'> & 
   switchable?: boolean
   persist?: string | null
   columns?: number | null
-  removable?: boolean
+  /** A remove button on each, or on those the function picks */
+  removable?: boolean | ((item: Attachment) => boolean)
   addable?: boolean
   accept?: string | null
   maxFiles?: number | null
@@ -314,7 +316,7 @@ export function Attachments({
               {entry.url && (
                 <a {...part('action')} href={entry.url} download={entry.name} aria-label={t.attachments.downloadFile(entry.name)}><iconify-icon icon="lucide:download" /></a>
               )}
-              {removable && (
+              {(removable === true || (removable && removable(entry.item))) && (
                 <button {...part('action')} type="button" aria-label={t.common.remove(entry.name)} onClick={() => remove(entry)}><iconify-icon icon="lucide:x" /></button>
               )}
             </span>
