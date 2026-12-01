@@ -46,7 +46,8 @@
  * Positioner, Content, ItemText, ItemIndicator, CheckboxItem, RadioItem…
  */
 import { createContext, useContext, useId, useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from 'react'
-import { Menu as Ark, useMenuContext, type MenuSelectionDetails } from '@ark-ui/react/menu'
+import { Menu as Ark, useMenu as useArkMenu, useMenuContext, type MenuSelectionDetails } from '@ark-ui/react/menu'
+import { ark } from '@ark-ui/react/factory'
 import { Portal } from '@ark-ui/react/portal'
 import '../icons.js'
 import { cx, partsOf, withParts, type Classes } from '../utils.js'
@@ -396,32 +397,40 @@ function MenuShortcut({
     },
   }
 
-  const Trigger = context ? Ark.ContextTrigger : Ark.Trigger
+  const menu = useArkMenu({
+    closeOnSelect: !keepOpen, positioning: { placement, strategy: 'fixed', gutter: 4 },
+    ...(open !== undefined && { open }), ...(defaultOpen !== undefined && { defaultOpen }),
+    ...(onOpenChange && { onOpenChange: (details: { open: boolean }) => onOpenChange(details.open) }),
+    // Enter on a link: Zag's own click doesn't bubble, so routers listening
+    // on the document would miss it.
+    navigate: (details) => details.node.click(),
+    onSelect: (details) => shared.select(details.value),
+  })
   // Opened from a dialog or sheet, it shows on top of it (as Popover does)
   const layered = useContext(InLayer) ? { 'data-layered': '' } : {}
   return (
-    // Mounted (hidden) from the start, as in svelte-ui: mounting on first open
-    // made it grow as its icons loaded.
-    <Ark.Root closeOnSelect={!keepOpen} positioning={{ placement, strategy: 'fixed', gutter: 4 }}
-      {...(open !== undefined && { open })} {...(defaultOpen !== undefined && { defaultOpen })}
-      {...(onOpenChange && { onOpenChange: (details: { open: boolean }) => onOpenChange(details.open) })}
-      // Enter on a link: Zag's own click doesn't bubble, so routers listening
-      // on the document would miss it.
-      navigate={(details) => details.node.click()} onSelect={(details) => shared.select(details.value)}>
-      {trigger && <Trigger asChild>{trigger}</Trigger>}
-      {/* At the end of the page, as Popover: a sticky parent (its own stacking layer) can't put it under the page's other sticky parts */}
-      <Portal>
-        <Ark.Positioner {...part('positioner')} {...layered}>
-          <Ark.Content {...rest} {...part('content')} {...layered} className={cx(className, classes?.content)}>
-            <MenuContext.Provider value={shared}>
-              {label && <div {...part('menu-label')}>{label}</div>}
-              <Entries items={items} />
-              {children}
-            </MenuContext.Provider>
-          </Ark.Content>
-        </Ark.Positioner>
-      </Portal>
-    </Ark.Root>
+    <>
+      {/* A context menu's area (a table's rows) can hold menus of its own: outside this one, they stay
+          menus of their own rather than becoming its submenus, which open on hover */}
+      {context && trigger && <ark.div asChild {...menu.api.getContextTriggerProps()}>{trigger}</ark.div>}
+      {/* Mounted (hidden) from the start, as in svelte-ui: mounting on first open
+          made it grow as its icons loaded. */}
+      <Ark.RootProvider value={menu}>
+        {!context && trigger && <Ark.Trigger asChild>{trigger}</Ark.Trigger>}
+        {/* At the end of the page, as Popover: a sticky parent (its own stacking layer) can't put it under the page's other sticky parts */}
+        <Portal>
+          <Ark.Positioner {...part('positioner')} {...layered}>
+            <Ark.Content {...rest} {...part('content')} {...layered} className={cx(className, classes?.content)}>
+              <MenuContext.Provider value={shared}>
+                {label && <div {...part('menu-label')}>{label}</div>}
+                <Entries items={items} />
+                {children}
+              </MenuContext.Provider>
+            </Ark.Content>
+          </Ark.Positioner>
+        </Portal>
+      </Ark.RootProvider>
+    </>
   )
 }
 
