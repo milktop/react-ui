@@ -27,6 +27,7 @@ import type { TreeView } from '@ark-ui/react/tree-view'
 import type { Editable } from '@ark-ui/react/editable'
 import type { PinInput } from '@ark-ui/react/pin-input'
 import type { DateRangeKey } from '../date-range-filter/DateRangeFilter.js'
+import type { DatePresetKey } from '../date-picker/DatePicker.js'
 
 export type CalendarMessages = {
   today: string, previous: string, next: string, allDay: string, view: string, pickDate: string
@@ -57,7 +58,8 @@ export type Messages = {
     create: (text: string) => string
   }
   tagsInput: { placeholder: string }
-  datePicker: { format: (pattern: string) => string, min: (date: string) => string, max: (date: string) => string, unavailable: string }
+  datePicker: { format: (pattern: string) => string, min: (date: string) => string, max: (date: string) => string, unavailable: string,
+    presets: Record<DatePresetKey, string> }
   dateRangeFilter: { placeholder: string, clear: string, ranges: Record<DateRangeKey, string> }
   swatchPicker: { placeholder: string, colors: Record<string, string> }
   command: { label: string, placeholder: string, empty: string, loading: string, esc: string, toNavigate: string, toSelect: string, toOpenInNewTab: string }
@@ -138,6 +140,10 @@ export const en: Messages = {
   datePicker: {
     format: (pattern) => `Enter a date as ${pattern}`, min: (date) => `Pick a date from ${date}`, max: (date) => `Pick a date up to ${date}`,
     unavailable: 'That date isn’t available',
+    presets: {
+      today: 'Today', tomorrow: 'Tomorrow', in1Week: 'In a week', in1Month: 'In a month', in3Months: 'In 3 months',
+      in6Months: 'In 6 months', in1Year: 'In a year', endOfMonth: 'End of the month', endOfYear: 'End of the year',
+    },
   },
   dateRangeFilter: {
     placeholder: 'All dates', clear: 'Clear',
@@ -232,6 +238,10 @@ export const fr: Messages = {
     format: (pattern) => `Saisissez une date au format ${pattern.replace(/d/g, 'j').replace(/y/g, 'a')}`,
     min: (date) => `Choisissez une date à partir du ${date}`, max: (date) => `Choisissez une date jusqu’au ${date}`,
     unavailable: 'Cette date n’est pas disponible',
+    presets: {
+      today: 'Aujourd’hui', tomorrow: 'Demain', in1Week: 'Dans 1 semaine', in1Month: 'Dans 1 mois', in3Months: 'Dans 3 mois',
+      in6Months: 'Dans 6 mois', in1Year: 'Dans 1 an', endOfMonth: 'Fin du mois', endOfYear: 'Fin d’année',
+    },
   },
   dateRangeFilter: {
     placeholder: 'Toutes les dates', clear: 'Effacer',

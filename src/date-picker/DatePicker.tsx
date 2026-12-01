@@ -18,6 +18,11 @@
  *   it); 'day' by default
  * - `prev`, `next`: elements to use as those buttons; they get the trigger's
  *   props, so a component must pass them on (as Button does)
+ * - `presets`: dates to pick in one click, in a column beside the calendar:
+ *   keys of the built-in ones (today, tomorrow, in1Week, in1Month, in3Months,
+ *   in6Months, in1Year, endOfMonth, endOfYear), or `{ label, date }` for one
+ *   of your own. One past `min` or `max`, or unavailable, is greyed out.
+ *   Single dates only.
  *
  * Up and Down in the input step its date by a day (Shift: a week), skipping
  * unavailable ones; on an empty input the first press picks today. Typing
@@ -41,7 +46,7 @@ import { Fragment, useContext, useId, useMemo, useState, type FocusEvent, type F
 import { DatePicker as Ark, parseDate, useDatePicker, type DatePickerValueChangeDetails, type DateValue } from '@ark-ui/react/date-picker'
 import { useFieldContext } from '@ark-ui/react/field'
 import { Portal } from '@ark-ui/react/portal'
-import { DateFormatter, getLocalTimeZone, today } from '@internationalized/date'
+import { DateFormatter, endOfMonth, endOfYear, getLocalTimeZone, today, type CalendarDate } from '@internationalized/date'
 import { parseDateString } from '@zag-js/date-utils'
 import '../icons.js'
 import { useLocale, useMessages } from '../format/LocaleProvider.js'
@@ -50,8 +55,29 @@ import { InLayer } from '../layer.js'
 import '../theme.css'
 import './date-picker.css'
 
-type One = { range?: false, value?: string | null, defaultValue?: string | null, onValueChange?: (value: string | null, details: DatePickerValueChangeDetails) => void }
-type Range = { range: true, value?: string[], defaultValue?: string[], onValueChange?: (value: string[], details: DatePickerValueChangeDetails) => void }
+// Counted from today, in the user's time zone; a month on from 31 January is 28 (or 29) February.
+export const datePresets = {
+  today: (now: CalendarDate) => now,
+  tomorrow: (now: CalendarDate) => now.add({ days: 1 }),
+  in1Week: (now: CalendarDate) => now.add({ weeks: 1 }),
+  in1Month: (now: CalendarDate) => now.add({ months: 1 }),
+  in3Months: (now: CalendarDate) => now.add({ months: 3 }),
+  in6Months: (now: CalendarDate) => now.add({ months: 6 }),
+  in1Year: (now: CalendarDate) => now.add({ years: 1 }),
+  endOfMonth: (now: CalendarDate) => endOfMonth(now),
+  endOfYear: (now: CalendarDate) => endOfYear(now),
+}
+
+export type DatePresetKey = keyof typeof datePresets
+export type DatePreset = { label: string, date: () => Date | string }
+
+// Local 'YYYY-MM-DD'; toISOString would shift it to UTC.
+const pad = (n: number) => String(n).padStart(2, '0')
+const isoOf = (date: Date | string) => typeof date === 'string' ? date : `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+
+type One = { range?: false, presets?: (DatePresetKey | DatePreset)[], value?: string | null, defaultValue?: string | null,
+  onValueChange?: (value: string | null, details: DatePickerValueChangeDetails) => void }
+type Range = { range: true, presets?: never, value?: string[], defaultValue?: string[], onValueChange?: (value: string[], details: DatePickerValueChangeDetails) => void }
 
 export type DatePickerProps = Omit<Ark.RootProps, 'value' | 'defaultValue' | 'onValueChange' | 'min' | 'max' | 'label' | 'selectionMode'> & {
   label?: ReactNode
@@ -65,6 +91,7 @@ export type DatePickerProps = Omit<Ark.RootProps, 'value' | 'defaultValue' | 'on
   pick?: 'day' | 'month'
   onInvalidChange?: ((reason: string | null) => void) | null
   classes?: Classes<'root' | 'label' | 'control' | 'input' | 'separator' | 'clearTrigger' | 'trigger' | 'positioner' | 'content'
+    | 'panel' | 'presets' | 'preset'
     | 'view' | 'viewControl' | 'prevTrigger' | 'viewTrigger' | 'nextTrigger' | 'table' | 'tableHeader' | 'tableCell' | 'tableCellTrigger' | 'error'>
 } & (One | Range)
 
@@ -114,8 +141,9 @@ function DatePickerShortcut(props: DatePickerProps) {
 function DatePickerInner(props: DatePickerProps) {
   const {
     label = null, value, defaultValue, onValueChange, range = false, min = null, max = null, unavailable = null,
-    locale: localeProp, placement = 'bottom-start', prev = null, next = null, inline = false, pick = 'day', onInvalidChange = null, className, classes, ...rest
-  } = props as DatePickerProps & { value?: string | string[] | null, defaultValue?: string | string[] | null,
+    locale: localeProp, placement = 'bottom-start', prev = null, next = null, inline = false, pick = 'day', onInvalidChange = null, presets = [],
+    className, classes, ...rest
+  } = props as DatePickerProps & { presets?: (DatePresetKey | DatePreset)[], value?: string | string[] | null, defaultValue?: string | string[] | null,
     onValueChange?: (value: string | string[] | null, details: DatePickerValueChangeDetails) => void }
   const field = useFieldContext()
   const t = useMessages()
@@ -219,8 +247,21 @@ function DatePickerInner(props: DatePickerProps) {
 
   const view = picker.view
 
-  const content = (
-        <Ark.Content {...part('content')} {...layered}>
+  // The presets' dates, today's
+  const now = today(getLocalTimeZone())
+  const presetItems = range ? [] : presets.map((preset) => typeof preset === 'string'
+    ? { label: t.datePicker.presets[preset], iso: datePresets[preset](now).toString() }
+    : { label: preset.label, iso: isoOf(preset.date()) })
+  const outOfReach = (iso: string) => (!!min && iso < min) || (!!max && iso > max) || picker.isUnavailable(parseDate(iso))
+  // As a day picked in the calendar: it's taken, and the calendar closes
+  function pickPreset(iso: string) {
+    report(null)
+    picker.setValue([parseDate(iso)])
+    picker.setFocusedValue(parseDate(iso))
+    if (!inline) picker.setOpen(false)
+  }
+
+  const calendar = (
           <Ark.View view={view} {...part('view')}>
             <Ark.ViewControl {...part('view-control')}>
               {prev ? <Ark.PrevTrigger asChild>{prev}</Ark.PrevTrigger>
@@ -285,6 +326,22 @@ function DatePickerInner(props: DatePickerProps) {
               </Ark.Table>
             )}
           </Ark.View>
+  )
+
+  const content = (
+        <Ark.Content {...part('content')} {...layered}>
+          {presetItems.length > 0 ? (
+            <div {...part('panel')}>
+              <div {...part('presets')}>
+                {presetItems.map(({ label, iso }, i) => (
+                  <button key={i} type="button" {...part('preset')} aria-pressed={current === iso} disabled={outOfReach(iso)} onClick={() => pickPreset(iso)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {calendar}
+            </div>
+          ) : calendar}
         </Ark.Content>
   )
 
