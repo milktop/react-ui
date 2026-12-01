@@ -8,8 +8,9 @@
  *     …body…
  *   </Dialog>
  *
- * Focus moves in and is trapped while it is open, the page behind doesn't
- * scroll, Escape or a click on the backdrop closes it, and focus returns to
+ * Focus moves in, to the first field to type in (not on a touch screen,
+ * where that would bring the keyboard up), and is trapped while it is open;
+ * the page behind doesn't scroll, Escape or a click on the backdrop closes it, and focus returns to
  * the trigger. Escape steps back one level from a textarea or the Editor:
  * the first leaves the field (what's written stays), the next closes.
  * Single-line fields close it at once. (By hand, Dialog.Root is Ark's own.)
@@ -50,7 +51,7 @@
  *     </Portal>
  *   </Dialog.Root>
  */
-import { Children, isValidElement, type ComponentProps, type ReactElement, type ReactNode } from 'react'
+import { Children, isValidElement, useRef, type ComponentProps, type ReactElement, type ReactNode } from 'react'
 import { Dialog as Ark, type DialogOpenChangeDetails } from '@ark-ui/react/dialog'
 import { Portal } from '@ark-ui/react/portal'
 import '../icons.js'
@@ -93,6 +94,20 @@ const Body = partOf('dialog', 'body')
 const Footer = partOf('dialog', 'footer')
 const layout = [Header, Body, Footer] as unknown[]
 
+const fields = [
+  'input:not([type=hidden], [type=checkbox], [type=radio], [type=button], [type=submit], [type=reset], [type=file], :disabled, [readonly])',
+  'textarea:not(:disabled, [readonly])',
+  '[contenteditable=true]',
+].join(', ')
+
+// Null leaves it to Zag: an [autofocus] if there is one, else the first tabbable (the close button,
+// which comes first). React's autoFocus focuses from script and writes no attribute, so Zag can't see it.
+function firstField(content: HTMLElement | null) {
+  if (!content || window.matchMedia?.('(pointer: coarse)')?.matches) return null
+  if (content.querySelector('[autofocus], [data-autofocus]')) return null
+  return content.querySelector<HTMLElement>(fields)
+}
+
 function DialogShortcut({
   open, defaultOpen, onOpenChange, onExitComplete, heading = null, description = null, alert = false, size = 'md', closable = true,
   trigger = null, footer = null, className, classes, children, ...rest
@@ -100,6 +115,7 @@ function DialogShortcut({
   const t = useMessages()
   const part = partsOf('dialog', classes)
   const { layer, onEscapeKeyDown } = useStepBack()
+  const contentEl = useRef<HTMLDivElement>(null)
   // Composed from Dialog.Header, Body and Footer: they go straight into the
   // dialog (not wrapped as its body), and a Dialog.Trigger goes before it.
   const nodes = Children.toArray(children)
@@ -112,6 +128,7 @@ function DialogShortcut({
   return (
     <Ark.Root {...state} {...on('onOpenChange', onOpenChange, (details: DialogOpenChangeDetails) => details.open)}
       {...(onExitComplete && { onExitComplete })}
+      {...(!alert && { initialFocusEl: () => firstField(contentEl.current) })}
       role={alert ? 'alertdialog' : 'dialog'} closeOnInteractOutside={!alert} onEscapeKeyDown={onEscapeKeyDown} lazyMount unmountOnExit>
       {trigger && <Ark.Trigger asChild>{trigger}</Ark.Trigger>}
       {composed && triggers}
@@ -119,7 +136,7 @@ function DialogShortcut({
         <Portal>
           <Ark.Backdrop {...part('backdrop')} />
           <Ark.Positioner ref={layer} {...part('positioner')}>
-            <Ark.Content {...rest} {...part('content')} className={cx(className, classes?.content)} data-size={size}>
+            <Ark.Content ref={contentEl} {...rest} {...part('content')} className={cx(className, classes?.content)} data-size={size}>
               {closable && <Ark.CloseTrigger {...part('close-trigger')} aria-label={t.common.close}><iconify-icon icon="lucide:x" /></Ark.CloseTrigger>}
               {(heading || description) && (
                 <div {...part('header')}>

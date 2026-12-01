@@ -83,3 +83,38 @@ test('a textarea beside a non-modal Sheet keeps closing it', async () => {
   await frame()
   expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything())
 })
+
+// Zag only focuses what it sees laid out, and jsdom lays nothing out
+function laidOut() {
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100)
+}
+const closeButton = () => document.querySelector('[data-part=close-trigger]')
+
+test('Dialog: opens on its first field to type in, past the close button and a checkbox', async () => {
+  laidOut()
+  render(<Dialog defaultOpen heading="Robe"><input type="checkbox" aria-label="Active" /><input aria-label="Nom" /><textarea aria-label="Notes" /></Dialog>)
+  await frame()
+  expect(document.activeElement).toBe(screen.getByLabelText('Nom'))
+  vi.restoreAllMocks()
+})
+
+test('Dialog: without a field, on the close button as before; an alert, or a touch screen, not on its field', async () => {
+  laidOut()
+  render(<Dialog defaultOpen heading="Supprimer ?" footer={<button>Supprimer</button>}>Sûr ?</Dialog>)
+  await frame()
+  expect(document.activeElement).toBe(closeButton())
+  cleanup()
+
+  render(<Dialog defaultOpen alert heading="Supprimer ?" footer={<button>Supprimer</button>}><input aria-label="Motif" /></Dialog>)
+  await frame()
+  expect(document.activeElement).not.toBe(screen.getByLabelText('Motif'))
+  cleanup()
+
+  const matchMedia = window.matchMedia
+  window.matchMedia = vi.fn((query: string) => ({ matches: query === '(pointer: coarse)' }) as MediaQueryList)
+  render(<Dialog defaultOpen heading="Robe"><input aria-label="Nom" /></Dialog>)
+  await frame()
+  expect(document.activeElement).toBe(closeButton())
+  window.matchMedia = matchMedia
+  vi.restoreAllMocks()
+})
