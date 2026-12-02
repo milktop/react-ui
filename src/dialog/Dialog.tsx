@@ -57,7 +57,7 @@ import { Portal } from '@ark-ui/react/portal'
 import '../icons.js'
 import { cx, on, partOf, partsOf, withParts, type Classes } from '../utils.js'
 import { useMessages } from '../format/LocaleProvider.js'
-import { InLayer, useStepBack } from '../layer.js'
+import { InLayer, keepOnFocusOutside, useStepBack } from '../layer.js'
 import '../theme.css'
 import './dialog.css'
 
@@ -129,7 +129,7 @@ function DialogShortcut({
     <Ark.Root {...state} {...on('onOpenChange', onOpenChange, (details: DialogOpenChangeDetails) => details.open)}
       {...(onExitComplete && { onExitComplete })}
       {...(!alert && { initialFocusEl: () => firstField(contentEl.current) })}
-      role={alert ? 'alertdialog' : 'dialog'} closeOnInteractOutside={!alert} onEscapeKeyDown={onEscapeKeyDown} lazyMount unmountOnExit>
+      role={alert ? 'alertdialog' : 'dialog'} closeOnInteractOutside={!alert} onEscapeKeyDown={onEscapeKeyDown} onFocusOutside={keepOnFocusOutside} lazyMount unmountOnExit>
       {trigger && <Ark.Trigger asChild>{trigger}</Ark.Trigger>}
       {composed && triggers}
       <InLayer.Provider value>

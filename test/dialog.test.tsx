@@ -60,6 +60,24 @@ for (const [name, Layer] of [['Dialog', Dialog], ['Sheet', Sheet]] as [string, L
     expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything())
   })
 
+  // As when one opened over it animates out, its focus trap still letting go
+  test(`${name}: focus landing outside doesn't close it, a click there does`, async () => {
+    const settled = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    const { onOpenChange } = await open(Layer, <input aria-label="Name" />)
+    await settled()
+    // The trap would keep it from Zag's listener
+    const stop = vi.spyOn(Event.prototype, 'stopImmediatePropagation').mockImplementation(() => {})
+    const outside = document.body.appendChild(document.createElement('button'))
+    outside.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+    await settled()
+    stop.mockRestore()
+    expect(onOpenChange).not.toHaveBeenCalled()
+    outside.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    await settled()
+    expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything())
+    outside.remove()
+  })
+
   test(`${name}: an Escape the app kept is left alone`, async () => {
     const { user, onOpenChange, escape } = await open(Layer, <KeepsEscape />)
     const field = screen.getByLabelText('Kept')

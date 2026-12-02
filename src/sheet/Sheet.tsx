@@ -31,7 +31,7 @@ import { Portal } from '@ark-ui/react/portal'
 import '../icons.js'
 import { cx, on, partOf, partsOf, withParts, type Classes } from '../utils.js'
 import { useMessages } from '../format/LocaleProvider.js'
-import { InLayer, useStepBack } from '../layer.js'
+import { InLayer, keepOnFocusOutside, useStepBack } from '../layer.js'
 import '../theme.css'
 import './sheet.css'
 
@@ -92,7 +92,7 @@ function SheetShortcut({
     <Ark.Root {...(open !== undefined && { open })} {...(defaultOpen !== undefined && { defaultOpen })}
       {...on('onOpenChange', onOpenChange, (details: DialogOpenChangeDetails) => details.open)}
       role={alert ? 'alertdialog' : 'dialog'} modal={modal} trapFocus={modal} preventScroll={modal}
-      closeOnInteractOutside={modal && !alert} onEscapeKeyDown={onEscapeKeyDown} lazyMount unmountOnExit>
+      closeOnInteractOutside={modal && !alert} onEscapeKeyDown={onEscapeKeyDown} onFocusOutside={keepOnFocusOutside} lazyMount unmountOnExit>
       {trigger && <Ark.Trigger asChild>{trigger}</Ark.Trigger>}
       {composed && triggers}
       {!modal && <ReturnFocus layer={layer} />}

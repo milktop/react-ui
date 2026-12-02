@@ -20,3 +20,7 @@ export function useStepBack() {
   }
   return { layer, onEscapeKeyDown }
 }
+
+// Focus landing outside never closes a Dialog or Sheet. A modal one traps it; the moment it can slip out is as
+// one opened over it animates out, its own trap still letting go, and Escape there closed both.
+export const keepOnFocusOutside = (event: Event) => event.preventDefault()
