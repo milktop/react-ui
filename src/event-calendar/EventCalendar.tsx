@@ -113,8 +113,8 @@
  *   over the LocaleProvider's (English and French are built in);
  *   `locale`: for the dates and times (the LocaleProvider's by default)
  * - `actions`: in the toolbar; `toolbar`: false hides it; `nav`: 'buttons'
- *   (‹ Today ›, joined; default) or 'icons' (a tile with today's day, then
- *   plain arrows: quieter, and they stay put as the title changes length)
+ *   (‹ Today ›, joined; default) or 'icons' (plain ones, ‹ ⊙ ›: quieter,
+ *   today's faded while it's in view)
  */
 import {
   Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent,
@@ -225,7 +225,7 @@ export type EventCalendarProps<E extends CalendarEvent = CalendarEvent, R extend
     toolbar?: boolean
     nav?: 'buttons' | 'icons'
     locale?: string
-    classes?: Classes<'root' | 'toolbar' | 'nav' | 'today' | 'todayMonth' | 'title' | 'actions' | 'pinned' | 'grid' | 'corner' | 'dayHeader' | 'resourceHeader'
+    classes?: Classes<'root' | 'toolbar' | 'nav' | 'title' | 'actions' | 'pinned' | 'grid' | 'corner' | 'dayHeader' | 'resourceHeader'
       | 'rowLabel' | 'rowCell' | 'allDayLabel' | 'allDay' | 'allDayEvent' | 'more' | 'gutter' | 'hour' | 'day' | 'unavailable'
       | 'event' | 'eventTitle' | 'headerButton' | 'hover' | 'eventTime' | 'resize' | 'ghost' | 'selection' | 'now' | 'nowTime' | 'status'>
   }
@@ -358,7 +358,6 @@ export function EventCalendar<E extends CalendarEvent = CalendarEvent, R extends
   const longDay = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' })
   const hourFormat = new Intl.DateTimeFormat(locale, { hour: 'numeric' })
   const timeFormat = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' })
-  const monthTag = new Intl.DateTimeFormat(locale, { month: 'short' })
   const title = count === 1
     ? new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(first)
     : new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).formatRange(first, dates[count - 1])
@@ -1011,12 +1010,10 @@ export function EventCalendar<E extends CalendarEvent = CalendarEvent, R extends
           {nav === 'icons'
             ? (
               <div {...part('nav')} role="group" data-look="icons">
-                <Tooltip content={t.today}>
-                  <button type="button" {...part('today')} aria-label={t.today} data-current={dates.some((d) => sameDay(d, now)) || undefined} onClick={() => setDate(today)}>
-                    <span {...part('today-month')}>{monthTag.format(now).replace('.', '')}</span>{now.getDate()}
-                  </button>
-                </Tooltip>
                 <Button size="sm" variant="ghost" icon="lucide:chevron-left" aria-label={t.previous} onClick={() => setDate(toISODate(addDays(current, -step)))} />
+                <Tooltip content={t.today}>
+                  <Button size="sm" variant="ghost" icon="lucide:circle-dot" aria-label={t.today} disabled={dates.some((d) => sameDay(d, now))} onClick={() => setDate(toISODate(now))} />
+                </Tooltip>
                 <Button size="sm" variant="ghost" icon="lucide:chevron-right" aria-label={t.next} onClick={() => setDate(toISODate(addDays(current, step)))} />
               </div>
             )
