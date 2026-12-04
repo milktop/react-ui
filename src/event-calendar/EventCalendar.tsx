@@ -48,7 +48,8 @@
  *   column with `perColumn`), e.g. the day's messages:
  *   `[{ key, label, render: (date, resource) => …, onClick: (date, resource) => … }]`
  * - `allDayLabel`: the strip's label, in place of "All day" (an icon, say,
- *   as `rows` labels can be)
+ *   as `rows` labels can be); `corner`: something above the labels, beside the
+ *   headers (say, a button that folds `rows`)
  * - `hideRowsOnScroll`: with `height`, the extra rows and the all-day strip
  *   slip away while scrolling down the day and come back on scrolling up a
  *   little, as a phone's top bar does. They keep their place, so nothing
@@ -205,6 +206,7 @@ export type EventCalendarProps<E extends CalendarEvent = CalendarEvent, R extend
     allDayMax?: number
     allDayLabel?: ReactNode
     hideRowsOnScroll?: boolean
+    corner?: ReactNode
     onSelect?: (selection: CalendarSelection, keys: CalendarKeys) => void
     onEventClick?: (event: E) => void
     onDayClick?: (date: string) => void
@@ -305,7 +307,7 @@ type Preview = { kind: 'select', column: number, from: number, to: number }
 export function EventCalendar<E extends CalendarEvent = CalendarEvent, R extends CalendarResource = CalendarResource>({
   events = [], resources = null, resourceViews = null, view: viewProp, defaultView = 'week', onViewChange, views = ['day', 'week'],
   date: dateProp, defaultDate, onDateChange, weekStartsOn = 1, startHour = 7, endHour = 21, slotMinutes = 30, moveMinutes = slotMinutes, compactMinutes = 30, hourHeight = '3rem', labelMinutes = 60,
-  height = null, scrollToTime = null, rows = [], allDayMax = 3, allDayLabel = null, hideRowsOnScroll = false, onSelect, onEventClick, onDayClick, onResourceClick, onRangeChange, onEventChange, isAvailable, onUnavailable,
+  height = null, scrollToTime = null, rows = [], allDayMax = 3, allDayLabel = null, hideRowsOnScroll = false, corner = null, onSelect, onEventClick, onDayClick, onResourceClick, onRangeChange, onEventChange, isAvailable, onUnavailable,
   pinned = null, selection = null, shiftBlocks = false, hoverTime = false, onPinnedChange, eventMenu, slotMenu, renderEvent, renderResource, renderDayHeader, eventLabel, translations, actions = null, toolbar = true, nav = 'buttons',
   locale: localeProp, className, classes, style, ...rest
 }: EventCalendarProps<E, R>) {
@@ -1061,7 +1063,7 @@ export function EventCalendar<E extends CalendarEvent = CalendarEvent, R extends
         onScroll={foldable ? (e) => fold(e.currentTarget) : undefined}>
         {/* Headers: the days (spanning their resources), then the resources. */}
         <div {...part('corner')} data-sticky-row={dayRow >= 0 ? dayRow : resourceRow}
-          style={{ gridRow: twoRows ? 'span 2' : undefined, top: `var(--sticky-${dayRow >= 0 ? dayRow : resourceRow})` }} />
+          style={{ gridRow: twoRows ? 'span 2' : undefined, top: `var(--sticky-${dayRow >= 0 ? dayRow : resourceRow})` }}>{corner}</div>
         {dayRow >= 0 && dates.map((d) => (
           <div key={toISODate(d)} {...part('day-header')} role="columnheader" data-today={sameDay(d, now) || undefined}
             data-sticky-row={dayRow} style={{ gridColumn: `span ${lanes.length}`, top: `var(--sticky-${dayRow})` }}>
