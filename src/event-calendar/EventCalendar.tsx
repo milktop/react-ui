@@ -1027,7 +1027,7 @@ export function EventCalendar<E extends CalendarEvent = CalendarEvent, R extends
           {/* The title opens a month, to jump to any date. */}
           <Popover placement="bottom-start" open={picking} onOpenChange={setPicking} trigger={
             <button type="button" {...part('title')} aria-label={`${title}: ${t.pickDate}`}>
-              <span>{title}</span><iconify-icon icon="lucide:chevron-down" aria-hidden="true" />
+              <span>{title}</span><iconify-icon icon="lucide:chevrons-up-down" aria-hidden="true" />
             </button>
           }>
             <DatePicker inline value={date} locale={locale} onValueChange={(value) => { if (value) { setDate(value); setPicking(false) } }} />
