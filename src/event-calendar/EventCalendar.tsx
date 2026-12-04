@@ -40,7 +40,8 @@
  *   to 11:00, and the arrow keys' step;
  *   `compactMinutes`: events this long or shorter go on one line, tighter (30;
  *   lower it with a taller `hourHeight`, where short ones have the room);
- *   `hourHeight`: a CSS length ('3rem')
+ *   `hourHeight`: a CSS length ('3rem'); `labelMinutes`: a time in the gutter
+ *   this often (60): 30 or 15 add fainter ones (:30), with an hour tall enough
  * - `height`: a CSS length: the hours scroll inside it under the headers;
  *   `scrollToTime`: where it opens scrolled to ('08:00', or 'now'), once
  * - `rows`: extra rows above the all-day strip, a cell per day (or per
@@ -61,7 +62,8 @@
  *   clicked or a time dragged out, or (`allDay`) days in the all-day strip,
  *   e.g. to book it. `keys` says which of Shift, Alt, Ctrl and ⌘ were held
  *   (say, Shift to block time instead of booking it); with `shiftBlocks`, a
- *   time dragged out with Shift held looks like blocked time as it's drawn
+ *   time pointed at or dragged out with Shift held looks like blocked time;
+ *   `hoverTime`: the slot pointed at has its times, with slots tall enough
  * - `onEventClick(event)`: an event was clicked (not dragged), e.g. to open it
  * - `onDayClick(date)`: a day's header was clicked (an ISO date), e.g. to show
  *   that day; `onResourceClick(resource, date)`: a resource's header
@@ -196,6 +198,7 @@ export type EventCalendarProps<E extends CalendarEvent = CalendarEvent, R extend
     moveMinutes?: number
     compactMinutes?: number
     hourHeight?: string
+    labelMinutes?: number
     height?: string | null
     scrollToTime?: string | null
     rows?: CalendarRow<R>[]
@@ -213,6 +216,7 @@ export type EventCalendarProps<E extends CalendarEvent = CalendarEvent, R extend
     pinned?: E | null
     selection?: (CalendarSelection & { blocked?: boolean }) | null
     shiftBlocks?: boolean
+    hoverTime?: boolean
     eventMenu?: (event: E) => CalendarMenuItem[] | null | undefined
     slotMenu?: (slot: CalendarSelection) => CalendarMenuItem[] | null | undefined
     onPinnedChange?: (event: E | null) => void
@@ -300,9 +304,9 @@ type Preview = { kind: 'select', column: number, from: number, to: number }
 
 export function EventCalendar<E extends CalendarEvent = CalendarEvent, R extends CalendarResource = CalendarResource>({
   events = [], resources = null, resourceViews = null, view: viewProp, defaultView = 'week', onViewChange, views = ['day', 'week'],
-  date: dateProp, defaultDate, onDateChange, weekStartsOn = 1, startHour = 7, endHour = 21, slotMinutes = 30, moveMinutes = slotMinutes, compactMinutes = 30, hourHeight = '3rem',
+  date: dateProp, defaultDate, onDateChange, weekStartsOn = 1, startHour = 7, endHour = 21, slotMinutes = 30, moveMinutes = slotMinutes, compactMinutes = 30, hourHeight = '3rem', labelMinutes = 60,
   height = null, scrollToTime = null, rows = [], allDayMax = 3, allDayLabel = null, hideRowsOnScroll = false, onSelect, onEventClick, onDayClick, onResourceClick, onRangeChange, onEventChange, isAvailable, onUnavailable,
-  pinned = null, selection = null, shiftBlocks = false, onPinnedChange, eventMenu, slotMenu, renderEvent, renderResource, renderDayHeader, eventLabel, translations, actions = null, toolbar = true, nav = 'buttons',
+  pinned = null, selection = null, shiftBlocks = false, hoverTime = false, onPinnedChange, eventMenu, slotMenu, renderEvent, renderResource, renderDayHeader, eventLabel, translations, actions = null, toolbar = true, nav = 'buttons',
   locale: localeProp, className, classes, style, ...rest
 }: EventCalendarProps<E, R>) {
   const app = useLocale()
@@ -357,7 +361,8 @@ export function EventCalendar<E extends CalendarEvent = CalendarEvent, R extends
   const dayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short' })
   const longDay = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' })
   const hourFormat = new Intl.DateTimeFormat(locale, { hour: 'numeric' })
-  const timeFormat = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' })
+  // 08:10, as the hours beside it, but 8:10 AM
+  const timeFormat = new Intl.DateTimeFormat(locale, { hour: hourFormat.resolvedOptions().hour12 ? 'numeric' : '2-digit', minute: '2-digit' })
   const title = count === 1
     ? new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(first)
     : new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).formatRange(first, dates[count - 1])
@@ -471,8 +476,9 @@ export function EventCalendar<E extends CalendarEvent = CalendarEvent, R extends
   // ---- Changing events: by pointer (previewed until it's dropped) or by keyboard.
   const grid = useRef<HTMLDivElement>(null)
   const gesture = useRef<Gesture<E> | null>(null)
-  // Shift held while dragging out a time: with shiftBlocks, it's drawn as blocked time
+  // Shift held over an empty time or while dragging one out: with shiftBlocks, it's drawn as blocked time
   const [shiftHeld, setShiftHeld] = useState(false)
+  const [hoverSlot, setHoverSlotState] = useState<{ column: number, from: number } | null>(null)
   const [preview, setPreviewState] = useState<Preview | null>(null)
   // Also kept in a ref: a quick click ends before React renders the preview it set.
   const latestPreview = useRef<Preview | null>(null)
@@ -484,19 +490,19 @@ export function EventCalendar<E extends CalendarEvent = CalendarEvent, R extends
   const suppressClick = useRef(false)
   const strip = useRef<HTMLDivElement>(null)
 
-  const selectingTime = preview?.kind === 'select'
+  const pickingTime = preview?.kind === 'select' || !!hoverSlot
   // Pressed or let go without moving: the look and onSelect's keys follow too
   useEffect(() => {
-    if (!selectingTime || !shiftBlocks) return
+    if (!pickingTime || !shiftBlocks) return
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== 'Shift' || !gesture.current) return
-      gesture.current.keys = { ...gesture.current.keys, shiftKey: e.type === 'keydown' }
+      if (e.key !== 'Shift') return
+      if (gesture.current) gesture.current.keys = { ...gesture.current.keys, shiftKey: e.type === 'keydown' }
       setShiftHeld(e.type === 'keydown')
     }
     window.addEventListener('keydown', onKey)
     window.addEventListener('keyup', onKey)
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey) }
-  }, [selectingTime, shiftBlocks])
+  }, [pickingTime, shiftBlocks])
 
   // `byMinutes` kept to the day's hours: an event moves or grows no further than
   // the grid shows (one already past an edge doesn't go further past it), and
@@ -843,7 +849,6 @@ export function EventCalendar<E extends CalendarEvent = CalendarEvent, R extends
 
   // The slot under the pointer: tinted (in its resource's colour) when it can
   // be selected; when placing a pinned event, its preview. Escape stops placing.
-  const [hoverSlot, setHoverSlotState] = useState<{ column: number, from: number } | null>(null)
   const setHoverSlot = (next: { column: number, from: number } | null) => {
     if (next?.column !== hoverSlot?.column || next?.from !== hoverSlot?.from) setHoverSlotState(next)
   }
@@ -852,6 +857,7 @@ export function EventCalendar<E extends CalendarEvent = CalendarEvent, R extends
     const box = e.currentTarget.closest('[data-part=day][role=gridcell]')!.getBoundingClientRect()
     const from = minuteAt(e.clientY, box)
     if (pinned) return setPreview({ kind: 'place', column, from: placeAt(from) })
+    setShiftHeld(e.shiftKey)
     // Over the empty column (or its shading), not an event.
     const over = e.target as HTMLElement
     setHoverSlot(onSelect && (over === e.currentTarget || over.dataset.part === 'unavailable') ? { column, from } : null)
@@ -886,12 +892,12 @@ export function EventCalendar<E extends CalendarEvent = CalendarEvent, R extends
     }
     el.style.setProperty('--sticky-total', `${offset}px`)
   })
-  // Now's time in the gutter, and the hour label it would sit on (within about a label's height) left out
+  // Now's time in the gutter, and the label it would sit on (within about a label's height) left out
   const gutter = useRef<HTMLDivElement>(null)
   const nowShown = dates.some((d) => sameDay(d, now)) && minutesOfDay(now) >= startHour * 60 && minutesOfDay(now) < endHour * 60
   const [gutterHeight, setGutterHeight] = useState(0)
   useLayoutEffect(() => setGutterHeight(gutter.current?.offsetHeight ?? 0), [hours.length, hourHeight])
-  const covers = (hour: number) => gutterHeight > 0 && Math.abs(hour * 60 - minutesOfDay(now)) * gutterHeight / (hours.length * 60) < 14
+  const covers = (minute: number) => gutterHeight > 0 && Math.abs(minute - minutesOfDay(now)) * gutterHeight / (hours.length * 60) < 14
 
   // A kept selection moved out of sight (its form picked another time): scrolled to, in the middle;
   // on a day (no time), the rows above the hours come back to show it
@@ -1152,11 +1158,12 @@ export function EventCalendar<E extends CalendarEvent = CalendarEvent, R extends
         </>}
 
         <div {...part('gutter')} ref={gutter} aria-hidden="true" style={{ '--hours': hours.length } as CSSProperties}>
-          {hours.map((hour) => (
-            <span key={hour} {...part('hour')} data-covered={nowShown && covers(hour) || undefined} style={{ top: top(hour * 60) }}>
-              {hourFormat.format(new Date(2000, 0, 1, hour))}
+          {hours.flatMap((hour) => Array.from({ length: Math.ceil(60 / labelMinutes) }, (_, i) => i * labelMinutes).map((past) => (
+            <span key={hour * 60 + past} {...part('hour')} data-minor={past > 0 || undefined} data-covered={nowShown && covers(hour * 60 + past) || undefined}
+              style={{ top: top(hour * 60 + past) }}>
+              {past > 0 ? `:${String(past).padStart(2, '0')}` : hourFormat.format(new Date(2000, 0, 1, hour))}
             </span>
-          ))}
+          )))}
           {nowShown && <span {...part('now-time')} style={{ top: top(minutesOfDay(now)) }}>{timeFormat.format(now)}</span>}
         </div>
         {columns.map((column, index) => {
@@ -1242,8 +1249,12 @@ export function EventCalendar<E extends CalendarEvent = CalendarEvent, R extends
               })}
               {hoverSlot?.column === index && !preview && (() => {
                 const off = shading[index].find((run) => hoverSlot.from >= run.from && hoverSlot.from < run.to)
-                return <div {...part('hover')} data-invalid={off ? '' : undefined} aria-hidden="true"
-                  style={{ top: top(hoverSlot.from), height: length(slotMinutes) }} />
+                return (
+                  <div {...part('hover')} data-invalid={off ? '' : undefined} data-blocked={(shiftBlocks && shiftHeld && !off) || undefined} aria-hidden="true"
+                    style={{ top: top(hoverSlot.from), height: length(slotMinutes) }}>
+                    {hoverTime && !off && `${timeFormat.format(addMinutes(column.date, hoverSlot.from))} – ${timeFormat.format(addMinutes(column.date, hoverSlot.from + slotMinutes))}`}
+                  </div>
+                )
               })()}
               {!preview && selection && !selection.allDay && column.iso === selection.start.slice(0, 10) && held(column) && (() => {
                 const from = minutesOfDay(parse(selection.start))
