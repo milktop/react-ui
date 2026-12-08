@@ -91,12 +91,15 @@ const closeFor = (keepOpen: boolean | null | undefined) => (keepOpen == null ? {
 // A label's text, when it's plain text, to stand in for a missing value.
 const textOf = (node: ReactNode) => (typeof node === 'string' || typeof node === 'number' ? String(node) : '')
 
-type ItemExtras = { icon?: string | null, shortcut?: ReactNode, danger?: boolean, disabled?: boolean, keepOpen?: boolean | null }
+// `icon`: an icon's name, or a node in its place (a colour dot), in the same 15px slot
+type ItemExtras = { icon?: ReactNode, shortcut?: ReactNode, danger?: boolean, disabled?: boolean, keepOpen?: boolean | null }
 
 // An item's inside: icon, label and shortcut.
-function ItemInside({ part, icon, shortcut, children }: { part: Part, icon?: string | null, shortcut?: ReactNode, children?: ReactNode }) {
+function ItemInside({ part, icon, shortcut, children }: { part: Part, icon?: ReactNode, shortcut?: ReactNode, children?: ReactNode }) {
   return <>
-    {icon && <iconify-icon {...part('icon')} icon={icon} aria-hidden="true" />}
+    {typeof icon === 'string'
+      ? <iconify-icon {...part('icon')} icon={icon} aria-hidden="true" />
+      : icon != null && icon !== false && <span {...part('icon')} aria-hidden="true">{icon}</span>}
     <Ark.ItemText {...part('label')}>{children}</Ark.ItemText>
     {shortcut && <kbd {...part('shortcut')}>{shortcut}</kbd>}
   </>
@@ -115,7 +118,8 @@ export type MenuItemProps = Omit<ComponentProps<'div'>, 'onSelect'> & ItemExtras
  *
  * - `value`: what the menu's `onSelect` gets (the label's text if unset)
  * - `href`: makes it a link
- * - `icon`, `shortcut`, `danger`, `disabled` and `keepOpen`: as on `items` entries
+ * - `icon`: an icon's name, or a node in its place, such as a colour dot
+ * - `shortcut`, `danger`, `disabled` and `keepOpen`: as on `items` entries
  * - `onSelect`: runs when it's chosen, by pointer or keyboard
  */
 function Item({ value, href = null, icon = null, shortcut = null, danger = false, disabled = false, keepOpen = null,

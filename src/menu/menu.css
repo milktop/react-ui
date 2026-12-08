@@ -28,6 +28,8 @@
   }
   [data-scope=menu][data-part=icon] { display: block; font-size: 15px; color: var(--ui-muted); flex-shrink: 0;
     [data-danger] > & { color: inherit; } }
+  /* A node in the icon's place (a colour dot): centred in the same slot */
+  span[data-scope=menu][data-part=icon] { display: grid; place-items: center; width: 15px; height: 15px; }
   [data-scope=menu][data-part=label] { flex: 1; }
   [data-scope=menu][data-part=shortcut] { margin-left: 1rem; color: var(--ui-muted); font-size: 11px; font-family: inherit; }
   [data-scope=menu][data-part=indicator] { display: grid; place-items: center; width: 15px; height: 15px; flex-shrink: 0; }
