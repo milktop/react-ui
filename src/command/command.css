@@ -32,6 +32,10 @@
     &[data-highlighted] { background: var(--ui-hover); }
     &[data-disabled] { opacity: 0.4; cursor: not-allowed; } }
   [data-scope=command][data-part=icon] { font-size: 15px; flex-shrink: 0; color: var(--ui-muted); }
+  /* In the icon's place while ⌘ is held, a little wider and pulled in, so the labels don't move. */
+  [data-scope=command][data-part=number] { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; margin: 0 -1px;
+    flex-shrink: 0; box-sizing: border-box; border: 1px solid var(--ui-border); border-radius: 50%; background: var(--ui-surface);
+    font-size: 10px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ui-text); }
   /* The description follows the label on the same line, cut short first. */
   [data-scope=command][data-part=text] { display: flex; align-items: baseline; gap: 0.5rem; flex-grow: 1; min-width: 0; }
   [data-scope=command][data-part=label] { flex-shrink: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

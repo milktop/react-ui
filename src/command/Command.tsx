@@ -6,7 +6,8 @@
  *
  * ⌘K (Ctrl+K elsewhere) opens and closes it; ↑/↓ move through the results,
  * Enter picks one, Escape closes it. An item with `href` opens in a new tab
- * with ⌘Enter, ⌘-click or a middle click (Ctrl elsewhere).
+ * with ⌘Enter, ⌘-click or a middle click (Ctrl elsewhere). Holding ⌘ numbers
+ * the first nine results, and ⌘1–⌘9 picks one.
  *
  * - `items`: objects with `label`, plus optional `value`, `group` (a heading
  *   the item is listed under), `icon`, `description`, `shortcut` text,
@@ -74,7 +75,7 @@ export type CommandProps = Omit<Dialog.ContentProps, 'onSelect'> & {
   scope?: ReactNode
   onScopeClear?: () => void
   classes?: Classes<'backdrop' | 'positioner' | 'content' | 'search' | 'searchIcon' | 'input' | 'list' | 'status' | 'group' | 'groupLabel'
-    | 'item' | 'icon' | 'text' | 'label' | 'description' | 'shortcut' | 'hints' | 'key'>
+    | 'item' | 'icon' | 'number' | 'text' | 'label' | 'description' | 'shortcut' | 'hints' | 'key'>
 }
 
 // How the shortcut reads on this platform: '⌘K' or 'Ctrl K'.
@@ -122,6 +123,7 @@ export function Command({
   const [query, setQuery] = useState('')
   const [loaded, setLoaded] = useState<CommandItem[]>([])
   const [loading, setLoading] = useState(false)
+  const [numbered, setNumbered] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const listEl = useRef<HTMLDivElement>(null)
   const ticket = useRef(0)
@@ -138,6 +140,7 @@ export function Command({
   const groups = [...new Set(found.map((item) => item.group ?? ''))]
     .map((name) => ({ name, items: found.filter((item) => (item.group ?? '') === name) }))
   const results = groups.flatMap((group) => group.items)
+  const numbers = new Map(results.slice(0, 9).map((item, i) => [item, i + 1]))
   const collection = createListCollection({
     items: results, itemToString: (item) => item.label, itemToValue: keyOf, isItemDisabled: (item) => !!item.disabled,
   })
@@ -158,7 +161,7 @@ export function Command({
 
   function choose(key: string) {
     const item = results.find((item) => keyOf(item) === key)
-    if (!item) return
+    if (!item || item.disabled) return
     setOpen(false)
     onSelect?.(item.value === undefined ? item : item.value)
     if (item.href) (navigate ?? go)(item.href)
@@ -234,7 +237,40 @@ export function Command({
     return () => clearTimeout(id)
   }, [open, resultKeys])
 
-    useEffect(() => {
+  // Holding ⌘ (Ctrl elsewhere) numbers the first nine results; ⌘1–⌘9 picks
+  // one. The key's place (`code`), not its character: on AZERTY the digits
+  // need Shift.
+  const latestChoose = useRef(choose)
+  useEffect(() => { latestChoose.current = choose })
+  const latestResults = useRef(results)
+  useEffect(() => { latestResults.current = results })
+  useEffect(() => {
+    if (!open) return
+    const modifier = mac() ? 'Meta' : 'Control'
+    const hide = () => setNumbered(false)
+    function keydown(e: KeyboardEvent) {
+      if (e.key === modifier) return setNumbered(true)
+      const digit = /^(Digit|Numpad)([1-9])$/.exec(e.code)?.[2]
+      if (!digit || !(mac() ? e.metaKey : e.ctrlKey)) return
+      e.preventDefault()
+      const item = latestResults.current[Number(digit) - 1]
+      if (item) latestChoose.current(keyOf(item))
+    }
+    function keyup(e: KeyboardEvent) {
+      if (e.key === modifier) hide()
+    }
+    addEventListener('keydown', keydown, true)
+    addEventListener('keyup', keyup)
+    addEventListener('blur', hide)
+    return () => {
+      hide()
+      removeEventListener('keydown', keydown, true)
+      removeEventListener('keyup', keyup)
+      removeEventListener('blur', hide)
+    }
+  }, [open])
+
+  useEffect(() => {
     if (!hotkey) return
     function keydown(e: KeyboardEvent) {
       if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== hotkey) return
@@ -284,7 +320,9 @@ export function Command({
                             <Listbox.Item key={keyOf(item)} item={item} highlightOnHover className={classes?.item}
                               onClickCapture={(e) => { if (e.metaKey || e.ctrlKey) openInNewTab(item, e) }}
                               onAuxClick={(e) => { if (e.button === 1) openInNewTab(item, e) }}>
-                              {item.icon && <iconify-icon {...part('icon')} icon={item.icon} aria-hidden="true" />}
+                              {numbered && numbers.has(item)
+                                ? <span {...part('number')} aria-hidden="true">{numbers.get(item)}</span>
+                                : item.icon && <iconify-icon {...part('icon')} icon={item.icon} aria-hidden="true" />}
                               <span {...part('text')}>
                                 <span {...part('label')}>{item.label}</span>
                                 {item.description && <span {...part('description')}>{item.description}</span>}
