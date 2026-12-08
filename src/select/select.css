@@ -20,7 +20,8 @@
     &:focus-visible { border-color: var(--ui-ring); outline: 2px solid var(--ui-ring-soft); }
     &[data-disabled] { opacity: 0.5; cursor: not-allowed; }
     &[data-invalid], &[aria-invalid=true] { border-color: var(--ui-danger); }
-    [data-size=sm] & { height: var(--ui-control-height-sm); padding: 0 0.625rem; font-size: 13px; } }
+    /* Its own size, not a small card's or dialog's round it: in a form there, it stays as tall as the fields beside it */
+    [data-scope=select][data-size=sm] & { height: var(--ui-control-height-sm); padding: 0 0.625rem; font-size: 13px; } }
   [data-scope=select][data-part=clear-trigger] { position: absolute; right: 2rem; display: grid; place-items: center;
     width: 1.5rem; height: 1.5rem; border: none; background: transparent; border-radius: 4px; color: var(--ui-muted); cursor: pointer;
     &:hover { background: var(--ui-hover); color: var(--ui-text); } }
