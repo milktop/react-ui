@@ -161,6 +161,19 @@ export function SearchSelect<T>({
   api.current = combobox
   const input = useRef<HTMLInputElement>(null)
 
+  // A value set from outside (picked beside it, say) names itself in the box, as a pick from the list does; Zag
+  // only does it for its own picks. Not while they're typing there
+  const valueLabel = !multiple && keys.length ? labelOf(byKey(keys[0]) ?? ('' as T)) : ''
+  useEffect(() => {
+    if (multiple) return
+    // After Zag's own handling of the new value, which would empty it again
+    const timer = setTimeout(() => {
+      if (document.activeElement === input.current) return
+      if (api.current.inputValue !== valueLabel) api.current.setInputValue(valueLabel)
+    }, 0)
+    return () => clearTimeout(timer)
+  }, [valueLabel]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // Picking several: the highlight stays where it was, so Enter can pick a run
   // of them. A picked item that stays listed keeps it; one that leaves
   // (`hideSelected`) hands it to the next, before it goes, so it doesn't blink
