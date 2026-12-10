@@ -6,8 +6,9 @@
  *     …body…
  *   </Card>
  *
- * - `heading`, `description`: the header; `icon`: an Iconify name in a
- *   tinted tile beside them
+ * - `heading`, `description`: a low header, the description beside the
+ *   heading (under it when there's no room); `icon`: an Iconify name, small,
+ *   in the accent, before them
  * - `actions`: beside the heading; `footer`: a tinted strip along the bottom
  * - `variant`: 'default' (a bordered surface), 'elevated' (lifted, no
  *   border), 'outline' (a border, no fill or shadow) or 'subtle' (a tinted

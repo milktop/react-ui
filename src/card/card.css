@@ -22,23 +22,19 @@
         box-shadow: 0 2px 4px rgba(16, 24, 40, 0.06), 0 8px 20px -6px rgba(16, 24, 40, 0.12); }
       &:focus-visible { outline: 2px solid var(--ui-ring); outline-offset: 2px; } }
   }
-  /* Its actions drop to a line of their own, on the right, when the titles would be squeezed (a phone). */
-  [data-scope=card][data-part=header] { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem 0.75rem; padding: var(--card-pad) var(--card-pad) 0;
-    [data-divided] > &, [data-flush] > & { padding-bottom: calc(var(--card-pad) * 0.8); border-bottom: 1px solid var(--ui-border); }
-    /* A card that is all header (a link card): padded all round. */
-    &:last-child { padding-bottom: var(--card-pad); border-bottom: none; } }
-  [data-scope=card][data-part=icon] { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; flex-shrink: 0;
-    border-radius: var(--ui-radius); background: var(--ui-accent-soft); color: var(--ui-accent-soft-text); font-size: 18px; }
-  [data-scope=card][data-part=titles] { flex: 1 1 10rem; min-width: 0; }
-  [data-scope=card][data-part=heading] { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.25rem; }
-  /* Right under the heading, so the two read as one title: together exactly the icon's height. */
-  [data-scope=card][data-part=description] { margin: 0; font-size: 13px; line-height: 1rem; color: var(--ui-muted); }
-  [data-scope=card][data-part=actions] { display: flex; gap: 0.5rem; flex-shrink: 0; margin-left: auto; }
-  /* Beside an icon or actions, the titles and the actions centre on the icon's line, with a description
-     or without; a long one wraps below and the icon stays with the first lines. */
-  [data-scope=card][data-part=header]:is(:has(> [data-part=icon]), :has(> [data-part=actions])) {
-    > [data-part=titles] { display: flex; flex-direction: column; justify-content: center; min-height: 2.25rem; }
-    > [data-part=actions] { align-items: center; min-height: 2.25rem; } }
+  /* A low header: a small icon, the heading with its description beside it, the actions on the same line. They drop
+     to a line of their own, on the right, when the titles would be squeezed (a phone). */
+  [data-scope=card][data-part=header] { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.625rem var(--card-pad);
+    [data-divided] > &, [data-flush] > & { border-bottom: 1px solid var(--ui-border); }
+    /* A card that is all header (a link card, or one with nothing under it today) */
+    &:last-child { border-bottom: none; } }
+  [data-scope=card][data-part=icon] { display: grid; place-items: center; flex-shrink: 0; color: var(--ui-accent-soft-text); font-size: 16px; }
+  /* The heading and its description on one line, the description under it when there's no room: never broken over two */
+  [data-scope=card][data-part=titles] { display: flex; flex: 1 1 10rem; flex-wrap: wrap; align-items: baseline; align-content: center; column-gap: 0.5rem; min-width: 0; min-height: 1.75rem; }
+  /* Quieter than the content: a touch softer than the text */
+  [data-scope=card][data-part=heading] { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.25rem; color: color-mix(in oklab, var(--ui-text) 85%, var(--ui-muted)); }
+  [data-scope=card][data-part=description] { margin: 0; max-width: 100%; overflow: hidden; font-size: 13px; line-height: 1rem; color: var(--ui-muted); text-overflow: ellipsis; white-space: nowrap; }
+  [data-scope=card][data-part=actions] { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; min-height: 1.75rem; margin-left: auto; }
   /* Icon buttons in the actions are one set: smaller, side by side, whatever gap a wrapper asks for. */
   [data-scope=card][data-part=actions] {
     &:has(> [data-icon-only]), > :has(> [data-icon-only]) { gap: 0; }
@@ -47,7 +43,10 @@
     &:has(> [data-icon-only]:last-child, > :last-child > [data-icon-only]:last-child) { margin-right: -0.4375rem; } }
   [data-scope=card][data-part=body] { padding: var(--card-pad); flex-grow: 1;
     [data-part=header] + & { padding-top: calc(var(--card-pad) * 0.8); }
-    [data-flush] > & { padding: 0; } }
+    [data-flush] > & { padding: 0; }
+    /* Rows meet the header's line and the card's edge, both heavier than the lines between them: a little air above
+       the first and below the last */
+    [data-flush] > [data-part=header] + & { padding: 0.375rem 0; } }
   /* The footer on a faint band, so actions read as the card's own. */
   [data-scope=card][data-part=footer] { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem;
     padding: calc(var(--card-pad) * 0.6) var(--card-pad); border-top: 1px solid var(--ui-border);
