@@ -80,3 +80,7 @@ export function on<Name extends string, Details, Value>(
 
 /** Text as a search compares it: lowercase, without accents ("Valérie" → "valerie"). */
 export const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+/** On a box that searches or filters: password managers leave it alone (1Password, LastPass, Bitwarden, Dashlane
+    each by their own attribute; they all pass over `autocomplete="off"`). Spread it on the input. */
+export const notForAutofill = { autoComplete: 'off', 'data-1p-ignore': '', 'data-lpignore': 'true', 'data-bwignore': '', 'data-form-type': 'other' } as const

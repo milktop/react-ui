@@ -8,7 +8,7 @@ import {
 import { useFieldContext } from '@ark-ui/react/field'
 import { Portal } from '@ark-ui/react/portal'
 import '../icons.js'
-import { cx, fold, partOf, partsOf, slot } from '../utils.js'
+import { cx, fold, notForAutofill, partOf, partsOf, slot } from '../utils.js'
 import { useMessages } from '../format/LocaleProvider.js'
 import { InLayer } from '../layer.js'
 import { useItems } from './items.js'
@@ -245,7 +245,7 @@ export function SearchSelect<T>({
                 onClick={(e) => { e.stopPropagation(); unpick(keyOf(item)) }}><iconify-icon icon="lucide:x" /></button>
             </span>
           ))}
-          <Ark.Input ref={input} {...part('input')} placeholder={picked.length ? '' : placeholder} onKeyDown={removeLast} />
+          <Ark.Input ref={input} {...part('input')} {...notForAutofill} placeholder={picked.length ? '' : placeholder} onKeyDown={removeLast} />
         </div>
         {clearable && <Ark.ClearTrigger {...part('clear-trigger')}><iconify-icon icon="lucide:x" /></Ark.ClearTrigger>}
         <Ark.Trigger {...part('trigger')}><iconify-icon icon="lucide:chevron-down" /></Ark.Trigger>

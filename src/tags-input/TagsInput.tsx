@@ -35,7 +35,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { TagsInput as Ark, useTagsInput, type TagsInputValueChangeDetails } from '@ark-ui/react/tags-input'
 import { useFieldContext } from '@ark-ui/react/field'
 import '../icons.js'
-import { cx, partOf, partsOf, useControllable, withParts, type Classes } from '../utils.js'
+import { cx, notForAutofill, partOf, partsOf, useControllable, withParts, type Classes } from '../utils.js'
 import { useMessages } from '../format/LocaleProvider.js'
 import '../theme.css'
 import './tags-input.css'
@@ -104,7 +104,7 @@ function TagsInputShortcut({
               <Ark.ItemInput {...part('item-input')} />
             </Ark.Item>
           ))}
-          <Ark.Input ref={input} {...part('input')} placeholder={tagsInput.value.length ? '' : placeholder} />
+          <Ark.Input ref={input} {...part('input')} {...notForAutofill} placeholder={tagsInput.value.length ? '' : placeholder} />
         </div>
         <Ark.ClearTrigger {...part('clear-trigger')}><iconify-icon icon="lucide:x" /></Ark.ClearTrigger>
       </Ark.Control>

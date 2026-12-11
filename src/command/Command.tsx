@@ -38,7 +38,7 @@ import { Dialog } from '@ark-ui/react/dialog'
 import { Listbox, createListCollection, useListbox } from '@ark-ui/react/listbox'
 import { Portal } from '@ark-ui/react/portal'
 import '../icons.js'
-import { cx, fold, partsOf, useControllable, type Classes } from '../utils.js'
+import { cx, fold, notForAutofill, partsOf, useControllable, type Classes } from '../utils.js'
 import { InLayer } from '../layer.js'
 import { useMessages } from '../format/LocaleProvider.js'
 import '../theme.css'
@@ -299,7 +299,7 @@ export function Command({
                 <div {...part('search')}>
                   <iconify-icon {...part('search-icon')} icon="lucide:search" aria-hidden="true" />
                   {scope}
-                  <Listbox.Input ref={input} className={classes?.input} autoHighlight type="text" placeholder={placeholder}
+                  <Listbox.Input ref={input} className={classes?.input} autoHighlight type="text" {...notForAutofill} placeholder={placeholder}
                     value={query} onChange={(e) => search(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Backspace' && !query) onScopeClear?.() }}
                     // Capture: Zag's Enter would pick it here first

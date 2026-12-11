@@ -35,7 +35,7 @@ import {
   type CountryCode, type PhoneNumber,
 } from 'libphonenumber-js/max'
 import '../icons.js'
-import { cx, fold, partsOf, useControllable, type Classes } from '../utils.js'
+import { cx, fold, notForAutofill, partsOf, useControllable, type Classes } from '../utils.js'
 import { useLocale, useMessages } from '../format/LocaleProvider.js'
 import { useFieldReport } from '../field/report.js'
 import '../theme.css'
@@ -296,7 +296,7 @@ function CountrySearch({ list, flagCountry, listId, disabled, part, onChoose }: 
       <Popover.Positioner data-scope="popover" data-part="positioner">
         <Popover.Content data-scope="popover" data-part="content" data-flush="">
           <div {...part('countries')}>
-            <input {...part('search')} type="search" placeholder={t.search} aria-label={t.search} autoComplete="off"
+            <input {...part('search')} type="search" placeholder={t.search} aria-label={t.search} {...notForAutofill}
               role="combobox" aria-expanded="true" aria-controls={listId}
               aria-activedescendant={highlighted ? `${listId}-${highlighted.code}` : undefined}
               value={query} onChange={(event) => { setQuery(event.target.value); setActive(0) }} onKeyDown={navigate} />
